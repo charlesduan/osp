@@ -1,0 +1,101 @@
+\documentclass[12pt]{book}
+
+\title{Open Source Property}
+\author{Stephen Clowney, James Grimmelmann, Michael Grynberg,\\
+Jeremy Sheff, and Rebecca Tushnet}
+
+\usepackage{fontspec}
+\usepackage{tikz}
+
+\setmainfont{SourceSerif4}[
+    Extension=.otf,
+    Path=../fonts/,
+    UprightFont=*-Regular,
+    BoldFont=*-Semibold,
+    BoldItalicFont=*-SemiboldIt,
+    ItalicFont=*-It,
+]
+
+\setsansfont{SourceSans3}[
+    Extension=.otf,
+    Path=../fonts/,
+    UprightFont=*-Regular,
+    BoldFont=*-Bold,
+    BoldItalicFont=*-BoldIt,
+    ItalicFont=*-It,
+]
+
+%
+% Use the modbook package. See the file code/modbook.pdf for documentation.
+%
+\usepackage[chapternotenums]{modbook}
+
+%
+% Use the hicite package.
+%
+\usepackage[journalfonts,italcase]{hicite}
+
+%
+% Specifies where repositories are found in the directory tree. This specifies
+% the location of the ``base'' repo.
+%
+\repodir{base}{../base}
+
+%
+% Select the directories in which modules are located. The order should be of
+% search preference, and by default it is ``local,base''. Here, this specifies
+% that just the ``base'' repository should be searched.
+%
+\RepositoryPath{base}
+
+%
+% Sets the fonts to be used for editorial material and readings, respectively.
+% By default, editorial material is set in a sans serif font, while readings are
+% in a serif font.
+%
+% \EditorialFont{\sffamily}
+% \ReadingFont{\rmfamily}
+%
+% Sets the fonts for the running headers.
+%
+% \HeaderFonts{\sffamily}{\sffamily\scshape}{\sffamily\scshape}{\sffamily}
+
+%
+% Make the page margins equal
+%
+\advance\oddsidemargin\evensidemargin
+\divide\oddsidemargin by 2
+\evensidemargin=\oddsidemargin
+
+
+
+\begin{document}
+
+%
+% Provides more generous typesetting limits. \frenchspacing in particular is
+% needed because periods have not been marked per TeX conventions in the reading
+% materials.
+%
+\sloppy
+\frenchspacing
+\raggedbottom
+\hbadness=9999
+
+%
+% Any initial matter (that would be paginated with roman numerals) goes below.
+%
+
+
+
+%
+% Switches to arabic numerals.
+%
+
+\mainmatter
+
+
+\module covenants
+
+
+
+\end{document}
