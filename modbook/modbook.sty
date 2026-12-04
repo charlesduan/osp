@@ -25,7 +25,7 @@
 %% 
 \NeedsTeXFormat{LaTeX2e}
 \ProvidesPackage{modbook}
-    [2025/12/11 v1.1.0 Module-based textbook]
+    [2026/12/04 v1.1.1 Module-based textbook]
 \RequirePackage{etoolbox}
 \RequirePackage{graphicx}
 \RequirePackage[deferqs]{multichoice}
@@ -40,10 +40,11 @@
 \newcommand\mbk@repo[1]{%
     \@ifundefined{mbk@repodir@#1}{#1}{\@nameuse{mbk@repodir@#1}}%
 }
-\def\module #1 {
+\def\module #1 {%
+    \resources #1
     \import #1/#1
 }
-\def\import #1 {
+\def\import #1 {%
     \find@in{/}{#1}{\mbk@import}{%
         \@expandarg\mbk@import{\mbk@current@mod}{#1}%
     }%
@@ -111,6 +112,22 @@
     }%
 }
 \let\mbk@expectnext\relax
+\def\resources #1 {%
+    \immediate\write16{LOADING RESOURCES FOR #1}%
+    \@ifundefined{mbk@res@#1}{%
+        \cslet{mbk@res@#1}\@empty
+        \expandafter\mbk@load@resources\mbk@repo@path,\@nil{#1}%
+        \mbk@try@file@end
+    }{}%
+}
+\def\mbk@load@resources#1,#2\@nil#3{%
+    \mbk@try@file{\mbk@repo{#1}/#3/resources}{%
+        \mbk@push{#1}{#3}{resources}%
+        \@@input \mbk@repo{#1}/#3/resources
+        \mbk@pop
+    }%
+    \ifstrempty{#2}{}{\mbk@load@resources#2\@nil{#3}}%
+}
 \NewHookWithArguments{modbook/module}{3}
 \NewHookWithArguments{modbook/edit}{3}
 \NewHookWithArguments{modbook/import}{3}
