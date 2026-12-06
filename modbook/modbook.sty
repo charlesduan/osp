@@ -113,7 +113,6 @@
 }
 \let\mbk@expectnext\relax
 \def\resources #1 {%
-    \immediate\write16{LOADING RESOURCES FOR #1}%
     \@ifundefined{mbk@res@#1}{%
         \cslet{mbk@res@#1}\@empty
         \expandafter\mbk@load@resources\mbk@repo@path,\@nil{#1}%
