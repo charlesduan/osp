@@ -1,0 +1,124 @@
+\documentclass[12pt]{book}
+
+\usepackage[
+    paperheight=10in,
+    paperwidth=7in,
+    hmargin=1in,
+    vmargin=1.25in,
+    headheight=15pt,
+]{geometry}
+
+\usepackage{tikz}
+\usepackage{flowchart}
+\usepackage{fontspec}
+\usepackage[journalfonts,italcase,linkurl,overrideurl]{hicite}
+\usepackage[chapternotenums]{modbook}
+\usepackage[numbered]{bookmark}
+\usepackage[bottom]{footmisc}
+\usepackage{txtbkfmt}
+
+\AddToHook{multivol/volume}{%
+    \pdfbookmark[-1]{Volume \thevolume}{vol\thevolume}%
+}
+
+%
+% FONTS
+%
+\setmainfont{Libertinus Serif}
+\setsansfont[
+    Scale=MatchLowercase,
+    SmallCapsFeatures={Numbers=Proportional},
+    Extension=.otf,
+    Path=../fonts/,
+    UprightFont=*-Regular,
+    BoldFont=*-Bold,
+    BoldItalicFont=*-BoldIt,
+    ItalicFont=*-It,
+]{SourceSans3}
+
+\newfontfamily\headerfont[
+    UprightFont=* Light,
+    ItalicFont=* Light Italic,
+    BoldFont=* Bold,
+    BoldItalicFont=* Bold Italic,
+    Numbers=Lining,
+    Ligatures=TeX,
+]{Zilla Slab}
+\SectionFont{\headerfont\bfseries}
+\HeaderFont{\headerfont\footnotesize}
+
+\repodir{ip-supplement}{.}
+\repodir{cduan}{../cduan}
+\repodir{base}{../base}
+
+\RepositoryPath{ip-supplement,cduan,base}
+
+\CollectModules
+\CollectModuleAuthors
+
+\makeatletter
+\AddToHookWithArguments{modbook/endmodule}{%
+    \if@mainmatter
+        \expandafter\xdef\csname chapterfor@#2\endcsname{%
+            \thechapter
+        }%
+    \fi
+}
+\makeatother
+
+
+\title{IP in Property Law: A Supplement}
+\author{Charles Duan, Editor \\
+Based on \emph{Open Source Property} \\ by Stephen Clowney, James Grimmelmann,
+\\Michael Grynberg, Jeremy Sheff, and Rebecca Tushnet}
+\ifnum\month>10
+    \date{\the\numexpr\year+1\relax\space Edition \\ Last updated \today}
+\else
+    \date{\the\year\space Edition \\ Last updated \today}
+\fi
+
+\begin{document}
+
+\sloppy
+\raggedbottom
+\frenchspacing
+\hbadness=9999
+\parskip=0pt
+
+\frontmatter
+
+\maketitle
+
+\tableofcontents
+
+\module front-matter
+
+\mainmatter
+
+\module theory
+
+\module intellectual-property
+
+\module allocation
+
+\module ownership
+
+\module personalty-possession
+
+\module adverse-possession
+
+\module estates
+
+\module commons
+
+\module covenants
+
+\module takings
+
+\appendix
+
+\pdfbookmark[-1]{Appendices}{appendices}
+
+\input ../cd-build/module-listing
+
+\end{document}
