@@ -14,10 +14,7 @@
 
 \makevolume
 
-\chapter{Contents}
-
-% The default mark formatting for \tableofcontents looks wrong
-\csname @starttoc\endcsname{toc}
+\tableofcontents
 
 \module front-matter
 
@@ -117,7 +114,10 @@
 \module commons
 
 
-\backmatter
+\appendix
+
+\pdfbookmark[-1]{Appendices}{appendices}
+
 
 \input module-listing
 
@@ -126,7 +126,12 @@
 \begingroup
 \footnotesize
 
-\TableOfUrls
+    \expandafter\edef\csname @tocrmarg\endcsname{%
+       \csname @tocrmarg\endcsname\space
+         plus 36pt
+    }
+
+    \TableOfUrls
 
 \endgroup
 

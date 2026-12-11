@@ -1,0 +1,70 @@
+\documentclass[12pt]{article}
+
+\usepackage{color}
+\usepackage{wrapcover}
+\usepackage{fontspec}
+
+\wrapcover{
+full=16.665in x 11.417in,
+front=7.197in x 10.236in,
+margin=0.125in,
+wrap=0.591in,
+hinge=0.394in,
+spine=1.187in,
+}
+
+\setmainfont[
+    %UprightFont=* Light,
+    %ItalicFont=* Light Italic,
+    BoldFont=* Bold,
+    BoldItalicFont=* Bold Italic,
+    Numbers=Lining,
+    Ligatures=TeX,
+]{Zilla Slab}
+
+\def\thetitle{Frameworks of Property Law}
+\def\theauthor{Charles Duan, Ed.}
+\def\thevolume{II}
+\def\theyear{2027}
+
+\ifnum\month>10
+    \edef\theyear{\the\numexpr\year+1}%
+\else
+    \edef\theyear{\the\year}%
+\fi
+
+
+\begin{document}
+
+\frontpagecenteredgraphic{67}{48}{metro-1978.jpg}
+
+\frontcover{
+    \begin{center}
+        \color[rgb]{0,.25,.5}%
+        \vfill
+        \bfseries
+        \fontsize{40pt}{48pt}\selectfont
+        \MakeUppercase{\thetitle} \\[18pt]
+        \textsc{Volume \thevolume}
+        \vfill
+        \Large
+        \textit{\theauthor} \\
+        \textit{\theyear~Edition}
+        \vfill
+    \end{center}
+}
+
+\spine{
+    \Huge
+    \color[rgb]{0,.25,.5}%
+    \vskip 1in
+    \centerline{\rotatebox{-90}{\bfseries\MakeUppercase{\thetitle}}}
+    \vfill
+    \LARGE
+    \centerline{Vol.~\thevolume}
+    \centerline{\theyear}
+    \vskip 1in
+}
+
+
+\end{document}

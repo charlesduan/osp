@@ -1,0 +1,82 @@
+\ProvidesPackage{multivol}[2024/12/24 Typesetting a multivolume work]
+\RequirePackage{etoolbox}
+\newcounter{volume}
+\newcounter{multivol@page}
+\renewcommand\thevolume{\@Roman\c@volume}
+\NewHook{multivol/volume}
+\def\makevolume{%
+    \frontmatter
+    \refstepcounter{volume}%
+    %
+    % This can't use \addcontentsline because the volume start has no page
+    % number.
+    %
+    \addtocontents{toc}{\protect\l@volume{\thevolume}}%
+    \UseHook{multivol/volume}%
+    \normalfont
+    \maketitle
+}
+\def\frontmatter{%
+    \cleardoublepage
+    \if@mainmatter \c@multivol@page=\c@page \fi
+    \pagenumbering{roman}%
+    \@mainmatterfalse
+}
+\def\mainmatter{%
+    \cleardoublepage
+    \@mainmattertrue
+    \pagenumbering{arabic}%
+    \c@page=\c@multivol@page
+}
+%
+% Add the volume number to the title page
+%
+\if@titlepage
+    \patchcmd\maketitle{\@title}{\@title \par Volume \thevolume}{}{%
+        \PackageError{multivol}{Failed to patch \string\maketitle}{}%
+    }
+\fi
+%
+% Because the title page will be generated multiple times, suppress the
+% resetting of any of the below variables.
+%
+\patchcmd\maketitle{\global\let\thanks\relax}{}{}{}
+\patchcmd\maketitle{\global\let\maketitle\relax}{}{}{}
+\patchcmd\maketitle{\global\let\@thanks\@empty}{}{}{}
+\patchcmd\maketitle{\global\let\@author\@empty}{}{}{}
+\patchcmd\maketitle{\global\let\@date\@empty}{}{}{}
+\patchcmd\maketitle{\global\let\@title\@empty}{}{}{}
+\patchcmd\maketitle{\global\let\title\relax}{}{}{}
+\patchcmd\maketitle{\global\let\author\relax}{}{}{}
+\patchcmd\maketitle{\global\let\date\relax}{}{}{}
+\patchcmd\maketitle{\global\let\and\relax}{}{}{}
+%
+% By default, \@starttoc reopens and truncates the TOC file immediately after
+% reading it. This is undesirable if the TOC is to be read twice into the
+% document. Accordingly, the fix is to reopen the TOC file at the end of
+% document processing.
+%
+\def\@starttoc#1{%
+    \begingroup
+        \makeatletter
+        \@input{\jobname.#1}%
+        \@nobreakfalse
+        \AtEndDocument{%
+            \if@filesw
+                \expandafter\newwrite\csname tf@#1\endcsname
+                \immediate\openout \csname tf@#1\endcsname \jobname.#1\relax
+            \fi
+        }%
+    \endgroup
+}
+%
+% Formatting for a new volume in the TOC.
+%
+\def\l@volume#1{%
+    \addpenalty{-\@highpenalty}%
+    \addvspace{2.25em \@plus\p@}%
+    \begin{centering}
+        \Large \textsc{Volume #1}\par
+    \end{centering}
+}
+\endinput

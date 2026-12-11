@@ -24,7 +24,7 @@
 %<package>\NeedsTeXFormat{LaTeX2e}
 %<package>\ProvidesPackage{modbook}
 %<*package>
-    [2026/12/04 v1.1.1 Module-based textbook]
+    [2026/12/07 v1.1.2 Module-based textbook]
 %</package>
 %<*driver>
 \documentclass{ltxdoc}
@@ -52,6 +52,7 @@
 % \changes{v1.0.4}{2024/12/12}{Adding key term tracking}
 % \changes{v1.1.0}{2025/12/11}{Cross-references}
 % \changes{v1.1.1}{2026/12/04}{Resources}
+% \changes{v1.1.2}{2026/12/07}{Separated formatting}
 %
 % \GetFileInfo{modbook.dtx}
 %
@@ -800,7 +801,13 @@
             {%
                 \mbk@reading[#1]{#2}%
             }{%
-                \mbk@reading[#1]{#2\edfootnote{\mbk@readingnote}}%
+                \mbk@reading[#1]{%
+                    #2\@textsuperscript{\scriptsize*}%
+                    \begingroup
+                        \def\@thefnmark{\scriptsize*}%
+                        \@footnotetext{\EditorMark{\mbk@readingnote}}%
+                    \endgroup
+                }%
                 \global\let\mbk@readingnote\relax
             }%
             \mbk@register@reading{#1}%
@@ -821,7 +828,6 @@
                              {\centering\mbk@section@font\large\bfseries}}%
 \newcommand*\l@reading{\@dottedtocline{4}{5em}{0em}}
 \def\toclevel@reading{4}
-\let\readingmark\@gobble
 \newcommand\thereading{}%
 \newcounter{reading}[subsection]
 %    \end{macrocode}
@@ -1046,38 +1052,6 @@
 \newif\ifedmaterial
 %    \end{macrocode}
 %
-% \DescribeMacro\HeaderFonts \marg{pagenum} \marg{num} \marg{title} \marg{right}
-%
-% Sets the fonts for the running header. As described below in the
-% Implementation section, the running header consists of a chapter number and
-% name on the left and the current reading on the right. By default, sans serif
-% fonts are used, with the chapter number and name set in small caps.
-%
-%    \begin{macrocode}
-\def\HeaderFonts#1#2#3#4{%
-    \gdef\mbk@page@headerfont{#1}%
-    \gdef\mbk@left@numfont{#2}%
-    \gdef\mbk@left@titlefont{#3}%
-    \gdef\mbk@right@headerfont{#4}%
-}
-\HeaderFonts{\sffamily}{\sffamily\scshape}{\sffamily\scshape}{\sffamily}
-%    \end{macrocode}
-%
-% \DescribeMacro \SectionFont \marg{font}
-%
-% Sets the fonts for section headings. By default, the roman font is used
-% regardless of editorial or reading context. The \meta{font} should require no
-% arguments.
-%
-%    \begin{macrocode}
-\def\SectionFont#1{%
-    \gdef\mbk@section@font{\normalfont#1}%
-}
-\SectionFont{\rmfamily}
-%    \end{macrocode}
-%
-%
-%
 % \subsection{Footnotes}
 %
 % In editorial material, footnotes are assumed to also be editorial material.
@@ -1115,7 +1089,7 @@
 %
 % \DescribeMacro\edfootnote \marg{note-text}
 %
-% Creates a footnote by the editors. Symbolic footnote marks are used, and a
+% Creates a footnote by the editors. Alphabetic footnote marks are used, and a
 % separate counter |edfnct| is created to track the marks.
 %
 %    \begin{macrocode}
@@ -1123,16 +1097,14 @@
     \unskip
     \refstepcounter{edfnct}%
     \begingroup
-    \protected@xdef\@thefnmark{\theedfnct}%
-    \def\@makefnmark{\hbox{\@textsuperscript{%
-        \normalfont\scriptsize\@thefnmark}}%
-    }%
-    \@footnotemark
-    \@footnotetext{\edfont\EditorMark{#1}}%
+        \edfont
+        \protected@edef\@thefnmark{\theedfnct}%
+        \@footnotemark
+        \@footnotetext{\EditorMark{#1}}%
     \endgroup
 }
 \newcounter{edfnct}[reading]
-\def\theedfnct{\@fnsymbol\c@edfnct}
+\def\theedfnct{\@alph\c@edfnct}
 %    \end{macrocode}
 %
 %
@@ -1150,7 +1122,8 @@
 % \DescribeMacro\footnote \marg{note-text}
 %
 % Regular footnotes can only be used in editorial material, and are editorial
-% material themselves.
+% material themselves. Additionally, the footnote mark is adjusted to use the
+% editorial or reading font depending on its environment.
 %
 %    \begin{macrocode}
 \let\mbk@footnote\footnote
@@ -1630,6 +1603,9 @@
 % editorial or reading font selection every time the font is reset.
 %
 %    \begin{macrocode}
+\AddToHook{normalfont}{%
+    \ifedmaterial \edfont \else \readingfont \fi
+}
 \ifx\@defaultfamilyhook\@empty
     \def\@defaultfamilyhook{%
         \ifedmaterial \edfont \else \readingfont \fi
@@ -1678,153 +1654,6 @@
                {\endlist}
 %    \end{macrocode}
 %
-%
-%
-%
-%
-% \subsection{Document-Level Structure}
-%
-% The introduction of readings as a document section type requires some
-% modifications to the usual \LaTeX\ document structure.
-%
-% First, the package creates a new running head format, where the chapter name
-% is placed on the left and the current reading is placed on the right.
-%
-%    \begin{macrocode}
-\def\ps@modbook{%
-    \let\@oddfoot\@empty\let\@evenfoot\@empty
-    \def\@evenhead{%
-        {\mbk@page@headerfont{\thepage}}%
-        \hfil
-        \leftmark
-    }%
-    \def\@oddhead{%
-        \setbox\@tempboxa=\hbox{\mbk@right@headerfont{\rightmark}}%
-        \ifdim\wd\@tempboxa=\z@
-            \leftmark
-        \else
-            \unhbox\@tempboxa
-        \fi
-        \hfil
-        {\mbk@page@headerfont{\thepage}}%
-    }%
-    \let\@mkboth\markboth
-    \def\chaptermark##1{%
-        \markboth{%
-            \ifnum \c@secnumdepth >\m@ne
-                \if@mainmatter
-                    {\mbk@left@numfont{\@chapapp\ \thechapter.}} \ 
-                \fi
-            \fi
-            {\mbk@left@titlefont{##1}}%
-        }{}%
-    }%
-    \def\sectionmark##1{%
-        \markright {%
-            \ifnum \c@secnumdepth >\z@ \thesection. \ \fi
-            ##1%
-        }%
-    }%
-    \def\subsectionmark##1{%
-        \markright {%
-            \ifnum \c@secnumdepth >\z@ \thesubsection. \ \fi
-            ##1%
-        }%
-    }%
-    \def\readingmark##1{\markright{##1}}%
-}
-\pagestyle{modbook}
-%    \end{macrocode}
-%
-% Page numbers on plain-styled pages (e.g., beginnings of chapters) are also
-% modified accordingly.
-%
-%    \begin{macrocode}
-\def\ps@plain{%
-    \let\@mkboth\@gobbletwo
-    \let\@oddhead\@empty
-    \def\@oddfoot{%
-        \reset@font\hfil
-        {\mbk@page@headerfont{\thepage}}%
-        \hfil
-    }%
-    \let\@evenhead\@empty\let\@evenfoot\@oddfoot
-}
-%    \end{macrocode}
-%
-% When a chapter ends, a blank page may be inserted on the left side. Ensure
-% that this page has no header.
-%
-%    \begin{macrocode}
-\def\cleardoublepage{%
-    \clearpage
-    \if@twoside
-        \ifodd\c@page\else
-            \hbox{}\thispagestyle{empty}\newpage
-            \if@twocolumn\hbox{}\newpage\fi
-        \fi
-    \fi
-}
-%    \end{macrocode}
-%
-% Readings are section level 4, and paragraphs/subparagraphs are placed below
-% that level. Numbering continues up through level 3 (i.e., readings are not
-% numbered), and the Table of Contents includes readings.
-%
-%    \begin{macrocode}
-\setcounter{secnumdepth}{3}
-\setcounter{tocdepth}{4}
-\patchcmd\@makechapterhead{\normalfont}{\normalfont\mbk@section@font}{}{%
-    \PackageError{modbook}{Failed to patch \string\@makechapterhead}{}%
-}
-\def\@part[#1]#2{%
-    \ifnum \c@secnumdepth >-2\relax
-      \refstepcounter{part}%
-      \addcontentsline{toc}{part}{\thepart\hspace{1em}#1}%
-    \else
-      \addcontentsline{toc}{part}{#1}%
-    \fi
-    \markboth{}{}%
-    {\centering
-     \interlinepenalty \@M
-     \normalfont\mbk@section@font
-     \ifnum \c@secnumdepth >-2\relax
-       \huge\bfseries \partname\nobreakspace\thepart
-       \par
-       \vskip 20\p@
-     \fi
-     \Huge \bfseries #2\par}%
-    \@endpart}
-\def\@spart#1{%
-    {\centering
-     \interlinepenalty \@M
-     \normalfont\mbk@section@font
-     \Huge \bfseries #1\par}%
-    \@endpart}
-\renewcommand\section{\@startsection {section}{1}{\z@}%
-           {3.5ex \@plus 1ex \@minus .2ex}%
-           {2.3ex \@plus.2ex}%
-           {\mbk@section@font\raggedright\Large\bfseries}}
-\renewcommand\subsection{\@startsection{subsection}{2}{\z@}%
-         {3.25ex\@plus 1ex \@minus .2ex}%
-         {1.5ex \@plus .2ex}%
-         {\mbk@section@font\raggedright\large\bfseries}}
-\renewcommand\subsubsection{\@startsection{subsubsection}{3}{\z@}%
-         {3.25ex\@plus 1ex \@minus .2ex}%
-         {1.5ex \@plus .2ex}%
-         {\mbk@section@font\raggedright\large\itshape}}
-\renewcommand\paragraph{\@startsection{paragraph}{5}{\parindent}%
-        {\z@}%
-        {-1em}%
-        {\normalsize\bfseries\aftergroup\mbk@parsep}}
-\renewcommand\subparagraph{\@startsection{subparagraph}{6}{\parindent}%
-       {3.25ex \@plus1ex \@minus .2ex}%
-       {-1em}%
-      {\normalfont\normalsize\bfseries}}
-\def\mbk@parsep{.}
-\renewcommand*\l@paragraph{\@dottedtocline{5}{10em}{5em}}
-\renewcommand*\l@subparagraph{\@dottedtocline{6}{12em}{6em}}
-%    \end{macrocode}
 %
 %
 %
@@ -2464,6 +2293,242 @@
 %
 % \iffalse
 %</editfile>
+%<*txtbkfmt>
 % \fi
+%
+%
+% \subsection{Textbook Formatting}
+%
+% This package optionally provides formatting for textbooks in a manner
+% compatible with \textsf{modbook}.
+%
+%    \begin{macrocode}
+\ProvidesPackage{txtbkfmt}[2026-12-07 Textbook formatting]
+\RequirePackage{histrings}
+\RequirePackage{fancyhdr}
+\pagestyle{fancy}
+%    \end{macrocode}
+%
+% Two marks are introduced, for chapters and sections/readings.
+%
+%    \begin{macrocode}
+\NewMarkClass{chapter}
+\NewMarkClass{section}
+\def\chaptermark#1{%
+    \InsertMark{chapter}{%
+        \ifnum\c@secnumdepth>\m@ne
+            \if@mainmatter
+                \@chapapp\space\thechapter.\space
+            \fi
+        \fi
+        #1%
+    }%
+    \InsertMark{section}{%
+        \ifnum\c@secnumdepth>\m@ne
+            \if@mainmatter
+                \@chapapp\space\thechapter.\space
+            \fi
+        \fi
+        #1%
+    }%
+}
+\def\sectionmark#1{%
+    \InsertMark{section}{%
+        \if@mainmatter
+            \ifnum\c@secnumdepth>\z@ \thesection.\space\fi
+        \fi
+        #1%
+    }%
+}
+\def\subsectionmark#1{%
+    \InsertMark{section}{%
+        \if@mainmatter
+            \ifnum\c@secnumdepth>\@ne \thesubsection.\space\fi
+        \fi
+        #1%
+    }%
+}
+\def\readingmark#1{%
+    \InsertMark{section}{#1}%
+}
+%    \end{macrocode}
+%
+% By default, the package uses \textsf{fancyhdr} for running headers. The left
+% even and right odd headers (that is, the outside headers) are the page
+% numbers, the right even header is the chapter, and the left odd header is the
+% section.
+%
+% 
+%    \begin{macrocode}
+\renewcommand{\headrulewidth}{\z@}
+\renewcommand{\headruleskip}{\z@}
+\headwidth=\textwidth
+\fancyhead[LE,RO]{{\mbk@headerfont{\thepage}}}
+\fancyhead[RE]{{\mbk@headerfont{\FirstMark{chapter}}}}
+\fancyhead[LO]{{%
+    \setbox\@tempboxa=\hbox{\mbk@headerfont{\LastMark{section}}}%
+    \ifdim\wd\@tempboxa=\z@
+        \mbk@headerfont{\LastMark{chapter}}%
+    \else
+        \unhbox\@tempboxa
+    \fi
+}}
+\fancyfoot{}
+%    \end{macrocode}
+%
+% \DescribeMacro\HeaderFont \marg{font}
+%
+% Sets the font for the running header.
+%
+%    \begin{macrocode}
+\def\HeaderFont#1{%
+    \gdef\mbk@headerfont{#1}%
+}
+\HeaderFont{\rmfamily}
+%    \end{macrocode}
+%
+% \DescribeMacro \SectionFont \marg{font}
+%
+% Sets the fonts for section headings. By default, the roman font is used
+% regardless of editorial or reading context. The \meta{font} should require no
+% arguments.
+%
+%    \begin{macrocode}
+\def\SectionFont#1{%
+    \gdef\mbk@section@font{\normalfont#1}%
+}
+\SectionFont{\rmfamily}
+%    \end{macrocode}
+%
+%
+% Page numbers on plain-styled pages (e.g., beginnings of chapters) are also
+% modified accordingly.
+%
+%    \begin{macrocode}
+\fancypagestyle{plain}{%
+    \fancyhf{}
+    \fancyfoot[C]{{\mbk@headerfont{\thepage}}}
+}
+%    \end{macrocode}
+%
+% When a chapter ends, a blank page may be inserted on the left side. Ensure
+% that this page has no header.
+%
+%    \begin{macrocode}
+\def\cleardoublepage{%
+    \clearpage
+    \if@twoside
+        \ifodd\c@page\else
+            \hbox{}\thispagestyle{empty}\newpage
+            \if@twocolumn\hbox{}\newpage\fi
+        \fi
+    \fi
+}
+%    \end{macrocode}
+%
+% Readings are section level 4, and paragraphs/subparagraphs are placed below
+% that level. Numbering continues up through level 3 (i.e., readings are not
+% numbered), and the Table of Contents includes readings.
+%
+%    \begin{macrocode}
+\setcounter{secnumdepth}{3}
+\setcounter{tocdepth}{4}
+\patchcmd\@makeschapterhead{\normalfont}{\normalfont\mbk@section@font}{}{%
+    \PackageError{modbook}{Failed to patch \string\@makeschapterhead}{}%
+}
+\patchcmd\@makechapterhead{\normalfont}{\normalfont\mbk@section@font}{}{%
+    \PackageError{modbook}{Failed to patch \string\@makechapterhead}{}%
+}
+\if@titlepage
+    \patchcmd{\maketitle}{\@title}{\mbk@section@font\@title}{}{%
+        \PackageError{modbook}{Failed to patch \string\maketitle}{}%
+    }
+\fi
+\def\@part[#1]#2{%
+    \ifnum \c@secnumdepth >-2\relax
+      \refstepcounter{part}%
+      \addcontentsline{toc}{part}{\thepart\hspace{1em}#1}%
+    \else
+      \addcontentsline{toc}{part}{#1}%
+    \fi
+    \markboth{}{}%
+    {\centering
+     \interlinepenalty \@M
+     \normalfont\mbk@section@font
+     \ifnum \c@secnumdepth >-2\relax
+       \huge\bfseries \partname\nobreakspace\thepart
+       \par
+       \vskip 20\p@
+     \fi
+     \Huge \bfseries #2\par}%
+    \@endpart}
+\def\@spart#1{%
+    {\centering
+     \interlinepenalty \@M
+     \normalfont\mbk@section@font
+     \Huge \bfseries #1\par}%
+    \@endpart}
+\renewcommand\section{\@startsection {section}{1}{\z@}%
+           {3.5ex \@plus 1ex \@minus .2ex}%
+           {2.3ex \@plus.2ex}%
+           {\mbk@section@font\raggedright\Large\bfseries}}
+\renewcommand\subsection{\@startsection{subsection}{2}{\z@}%
+         {3.25ex\@plus 1ex \@minus .2ex}%
+         {1.5ex \@plus .2ex}%
+         {\mbk@section@font\raggedright\large\bfseries}}
+\renewcommand\subsubsection{\@startsection{subsubsection}{3}{\z@}%
+         {3.25ex\@plus 1ex \@minus .2ex}%
+         {1.5ex \@plus .2ex}%
+         {\mbk@section@font\raggedright\large\itshape}}
+\renewcommand\paragraph{\@startsection{paragraph}{5}{\parindent}%
+        {\z@}%
+        {-1em}%
+        {\normalsize\bfseries\mbk@addtrailingdot}}
+\renewcommand\subparagraph{\@startsection{subparagraph}{6}{\parindent}%
+       {3.25ex \@plus1ex \@minus .2ex}%
+       {-1em}%
+      {\normalfont\normalsize\bfseries\mbk@addtrailingdot}}
+\renewcommand*\l@paragraph{\@dottedtocline{5}{10em}{5em}}
+\renewcommand*\l@subparagraph{\@dottedtocline{6}{12em}{6em}}
+%    \end{macrocode}
+%
+% Adds a trailing dot to a paragraph head, unless the paragraph head ends in
+% terminating punctuation.
+%
+%    \begin{macrocode}
+\def\mbk@addtrailingdot#1{%
+    #1%
+    \find@try\find@end{%
+        {.}{\@gobble}%
+        {!}{\@gobble}%
+        {?}{\@gobble}%
+        {.''}{\@gobble}%
+        {!''}{\@gobble}%
+        {?''}{\@gobble}%
+    }{#1}{.}%
+}
+\make@find@end{.}
+\make@find@end{!}
+\make@find@end{?}
+\make@find@end{.''}
+\make@find@end{!''}
+\make@find@end{?''}
+%    \end{macrocode}
+%
+% The table of contents command needs to use the font and mark commands. It is
+% simpler to redefine it outright.
+%
+%    \begin{macrocode}
+\renewcommand\tableofcontents{%
+    \chapter*{\contentsname}%
+    \InsertMark{chapter}{Contents}
+    \@starttoc{toc}%
+}
+%    \end{macrocode}
+%
+% \iffalse
+%</txtbkfmt>
+% \fi
+%
 % \Finale
 %

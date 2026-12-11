@@ -25,7 +25,7 @@
 %% 
 \NeedsTeXFormat{LaTeX2e}
 \ProvidesPackage{modbook}
-    [2026/12/04 v1.1.1 Module-based textbook]
+    [2026/12/07 v1.1.2 Module-based textbook]
 \RequirePackage{etoolbox}
 \RequirePackage{graphicx}
 \RequirePackage[deferqs]{multichoice}
@@ -262,7 +262,13 @@
             {%
                 \mbk@reading[#1]{#2}%
             }{%
-                \mbk@reading[#1]{#2\edfootnote{\mbk@readingnote}}%
+                \mbk@reading[#1]{%
+                    #2\@textsuperscript{\scriptsize*}%
+                    \begingroup
+                        \def\@thefnmark{\scriptsize*}%
+                        \@footnotetext{\EditorMark{\mbk@readingnote}}%
+                    \endgroup
+                }%
                 \global\let\mbk@readingnote\relax
             }%
             \mbk@register@reading{#1}%
@@ -277,9 +283,8 @@
                              {\centering\mbk@section@font\large\bfseries}}%
 \newcommand*\l@reading{\@dottedtocline{4}{5em}{0em}}
 \def\toclevel@reading{4}
-\let\readingmark\@gobble
-\newcommand\thereading{}%
 \newcounter{reading}[subsection]
+\def\thereading{}
 \def\readingcite#1{%
     \vskip -1.5ex \@plus -.2ex\relax
     \begingroup
@@ -370,17 +375,6 @@
 }
 \ReadingFont{\rmfamily}
 \newif\ifedmaterial
-\def\HeaderFonts#1#2#3#4{%
-    \gdef\mbk@page@headerfont{#1}%
-    \gdef\mbk@left@numfont{#2}%
-    \gdef\mbk@left@titlefont{#3}%
-    \gdef\mbk@right@headerfont{#4}%
-}
-\HeaderFonts{\sffamily}{\sffamily\scshape}{\sffamily\scshape}{\sffamily}
-\def\SectionFont#1{%
-    \gdef\mbk@section@font{\normalfont#1}%
-}
-\SectionFont{\rmfamily}
 \def\readingfootnote#1{%
     \unskip
     \ifedmaterial
@@ -396,16 +390,14 @@
     \unskip
     \refstepcounter{edfnct}%
     \begingroup
-    \protected@xdef\@thefnmark{\theedfnct}%
-    \def\@makefnmark{\hbox{\@textsuperscript{%
-        \normalfont\scriptsize\@thefnmark}}%
-    }%
-    \@footnotemark
-    \@footnotetext{\edfont\EditorMark{#1}}%
+        \edfont
+        \protected@edef\@thefnmark{\theedfnct}%
+        \@footnotemark
+        \@footnotetext{\EditorMark{#1}}%
     \endgroup
 }
 \newcounter{edfnct}[reading]
-\def\theedfnct{\@fnsymbol\c@edfnct}
+\def\theedfnct{\@alph\c@edfnct}
 \def\EditorMark#1{#1 ---Eds.}
 \let\mbk@footnote\footnote
 \long\def\footnote#1{%
@@ -603,6 +595,9 @@
     \def\@currentlabel{#1}%
     \label{modr:\mbk@current@file}%
 }
+\AddToHook{normalfont}{%
+    \ifedmaterial \edfont \else \readingfont \fi
+}
 \ifx\@defaultfamilyhook\@empty
     \def\@defaultfamilyhook{%
         \ifedmaterial \edfont \else \readingfont \fi
@@ -633,120 +628,6 @@
                {\readingfont\list{}{\rightmargin\leftmargin}%
                 \item\relax}
                {\endlist}
-\def\ps@modbook{%
-    \let\@oddfoot\@empty\let\@evenfoot\@empty
-    \def\@evenhead{%
-        {\mbk@page@headerfont{\thepage}}%
-        \hfil
-        \leftmark
-    }%
-    \def\@oddhead{%
-        \setbox\@tempboxa=\hbox{\mbk@right@headerfont{\rightmark}}%
-        \ifdim\wd\@tempboxa=\z@
-            \leftmark
-        \else
-            \unhbox\@tempboxa
-        \fi
-        \hfil
-        {\mbk@page@headerfont{\thepage}}%
-    }%
-    \let\@mkboth\markboth
-    \def\chaptermark##1{%
-        \markboth{%
-            \ifnum \c@secnumdepth >\m@ne
-                \if@mainmatter
-                    {\mbk@left@numfont{\@chapapp\ \thechapter.}} \
-                \fi
-            \fi
-            {\mbk@left@titlefont{##1}}%
-        }{}%
-    }%
-    \def\sectionmark##1{%
-        \markright {%
-            \ifnum \c@secnumdepth >\z@ \thesection. \ \fi
-            ##1%
-        }%
-    }%
-    \def\subsectionmark##1{%
-        \markright {%
-            \ifnum \c@secnumdepth >\z@ \thesubsection. \ \fi
-            ##1%
-        }%
-    }%
-    \def\readingmark##1{\markright{##1}}%
-}
-\pagestyle{modbook}
-\def\ps@plain{%
-    \let\@mkboth\@gobbletwo
-    \let\@oddhead\@empty
-    \def\@oddfoot{%
-        \reset@font\hfil
-        {\mbk@page@headerfont{\thepage}}%
-        \hfil
-    }%
-    \let\@evenhead\@empty\let\@evenfoot\@oddfoot
-}
-\def\cleardoublepage{%
-    \clearpage
-    \if@twoside
-        \ifodd\c@page\else
-            \hbox{}\thispagestyle{empty}\newpage
-            \if@twocolumn\hbox{}\newpage\fi
-        \fi
-    \fi
-}
-\setcounter{secnumdepth}{3}
-\setcounter{tocdepth}{4}
-\patchcmd\@makechapterhead{\normalfont}{\normalfont\mbk@section@font}{}{%
-    \PackageError{modbook}{Failed to patch \string\@makechapterhead}{}%
-}
-\def\@part[#1]#2{%
-    \ifnum \c@secnumdepth >-2\relax
-      \refstepcounter{part}%
-      \addcontentsline{toc}{part}{\thepart\hspace{1em}#1}%
-    \else
-      \addcontentsline{toc}{part}{#1}%
-    \fi
-    \markboth{}{}%
-    {\centering
-     \interlinepenalty \@M
-     \normalfont\mbk@section@font
-     \ifnum \c@secnumdepth >-2\relax
-       \huge\bfseries \partname\nobreakspace\thepart
-       \par
-       \vskip 20\p@
-     \fi
-     \Huge \bfseries #2\par}%
-    \@endpart}
-\def\@spart#1{%
-    {\centering
-     \interlinepenalty \@M
-     \normalfont\mbk@section@font
-     \Huge \bfseries #1\par}%
-    \@endpart}
-\renewcommand\section{\@startsection {section}{1}{\z@}%
-           {3.5ex \@plus 1ex \@minus .2ex}%
-           {2.3ex \@plus.2ex}%
-           {\mbk@section@font\raggedright\Large\bfseries}}
-\renewcommand\subsection{\@startsection{subsection}{2}{\z@}%
-         {3.25ex\@plus 1ex \@minus .2ex}%
-         {1.5ex \@plus .2ex}%
-         {\mbk@section@font\raggedright\large\bfseries}}
-\renewcommand\subsubsection{\@startsection{subsubsection}{3}{\z@}%
-         {3.25ex\@plus 1ex \@minus .2ex}%
-         {1.5ex \@plus .2ex}%
-         {\mbk@section@font\raggedright\large\itshape}}
-\renewcommand\paragraph{\@startsection{paragraph}{5}{\parindent}%
-        {\z@}%
-        {-1em}%
-        {\normalsize\bfseries\aftergroup\mbk@parsep}}
-\renewcommand\subparagraph{\@startsection{subparagraph}{6}{\parindent}%
-       {3.25ex \@plus1ex \@minus .2ex}%
-       {-1em}%
-      {\normalfont\normalsize\bfseries}}
-\def\mbk@parsep{.}
-\renewcommand*\l@paragraph{\@dottedtocline{5}{10em}{5em}}
-\renewcommand*\l@subparagraph{\@dottedtocline{6}{12em}{6em}}
 \newif\if@chapternotenums
 \DeclareOption{chapternotenums}{\@chapternotenumstrue}
 \DeclareOption{readingnotenums}{\@chapternotenumsfalse}

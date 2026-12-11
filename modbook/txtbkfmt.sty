@@ -1,0 +1,187 @@
+%%
+%% This is file `txtbkfmt.sty',
+%% generated with the docstrip utility.
+%%
+%% The original source files were:
+%%
+%% modbook.dtx  (with options: `txtbkfmt')
+%% 
+%% This is a generated file.
+%% 
+%% Copyright 2014 Charles Duan <cduan@wcl.american.edu>
+%% 
+%% This program is free software: you can redistribute it and/or modify it under
+%% the terms of the GNU General Public License as published by the Free Software
+%% Foundation, either version 3 of the License, or (at your option) any later
+%% version.
+%% 
+%% This program is distributed in the hope that it will be useful, but WITHOUT
+%% ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS
+%% FOR A PARTICULAR PURPOSE. See the GNU General Public License for more
+%% details.
+%% 
+%% You should have received a copy of the GNU General Public License along with
+%% this program. If not, see <https://www.gnu.org/licenses/>.
+%% 
+\ProvidesPackage{txtbkfmt}[2026-12-07 Textbook formatting]
+\RequirePackage{histrings}
+\RequirePackage{fancyhdr}
+\pagestyle{fancy}
+\NewMarkClass{chapter}
+\NewMarkClass{section}
+\def\chaptermark#1{%
+    \InsertMark{chapter}{%
+        \ifnum\c@secnumdepth>\m@ne
+            \if@mainmatter
+                \@chapapp\space\thechapter.\space
+            \fi
+        \fi
+        #1%
+    }%
+    \InsertMark{section}{%
+        \ifnum\c@secnumdepth>\m@ne
+            \if@mainmatter
+                \@chapapp\space\thechapter.\space
+            \fi
+        \fi
+        #1%
+    }%
+}
+\def\sectionmark#1{%
+    \InsertMark{section}{%
+        \if@mainmatter
+            \ifnum\c@secnumdepth>\z@ \thesection.\space\fi
+        \fi
+        #1%
+    }%
+}
+\def\subsectionmark#1{%
+    \InsertMark{section}{%
+        \if@mainmatter
+            \ifnum\c@secnumdepth>\@ne \thesubsection.\space\fi
+        \fi
+        #1%
+    }%
+}
+\def\readingmark#1{%
+    \InsertMark{section}{#1}%
+}
+\renewcommand{\headrulewidth}{\z@}
+\renewcommand{\headruleskip}{\z@}
+\headwidth=\textwidth
+\fancyhead[LE,RO]{{\mbk@headerfont{\thepage}}}
+\fancyhead[RE]{{\mbk@headerfont{\FirstMark{chapter}}}}
+\fancyhead[LO]{{%
+    \setbox\@tempboxa=\hbox{\mbk@headerfont{\LastMark{section}}}%
+    \ifdim\wd\@tempboxa=\z@
+        \mbk@headerfont{\LastMark{chapter}}%
+    \else
+        \unhbox\@tempboxa
+    \fi
+}}
+\fancyfoot{}
+\def\HeaderFont#1{%
+    \gdef\mbk@headerfont{#1}%
+}
+\HeaderFont{\rmfamily}
+\def\SectionFont#1{%
+    \gdef\mbk@section@font{\normalfont#1}%
+}
+\SectionFont{\rmfamily}
+\fancypagestyle{plain}{%
+    \fancyhf{}
+    \fancyfoot[C]{{\mbk@headerfont{\thepage}}}
+}
+\def\cleardoublepage{%
+    \clearpage
+    \if@twoside
+        \ifodd\c@page\else
+            \hbox{}\thispagestyle{empty}\newpage
+            \if@twocolumn\hbox{}\newpage\fi
+        \fi
+    \fi
+}
+\setcounter{secnumdepth}{3}
+\setcounter{tocdepth}{4}
+\patchcmd\@makeschapterhead{\normalfont}{\normalfont\mbk@section@font}{}{%
+    \PackageError{modbook}{Failed to patch \string\@makeschapterhead}{}%
+}
+\patchcmd\@makechapterhead{\normalfont}{\normalfont\mbk@section@font}{}{%
+    \PackageError{modbook}{Failed to patch \string\@makechapterhead}{}%
+}
+\if@titlepage
+    \patchcmd{\maketitle}{\@title}{\mbk@section@font\@title}{}{%
+        \PackageError{modbook}{Failed to patch \string\maketitle}{}%
+    }
+\fi
+\def\@part[#1]#2{%
+    \ifnum \c@secnumdepth >-2\relax
+      \refstepcounter{part}%
+      \addcontentsline{toc}{part}{\thepart\hspace{1em}#1}%
+    \else
+      \addcontentsline{toc}{part}{#1}%
+    \fi
+    \markboth{}{}%
+    {\centering
+     \interlinepenalty \@M
+     \normalfont\mbk@section@font
+     \ifnum \c@secnumdepth >-2\relax
+       \huge\bfseries \partname\nobreakspace\thepart
+       \par
+       \vskip 20\p@
+     \fi
+     \Huge \bfseries #2\par}%
+    \@endpart}
+\def\@spart#1{%
+    {\centering
+     \interlinepenalty \@M
+     \normalfont\mbk@section@font
+     \Huge \bfseries #1\par}%
+    \@endpart}
+\renewcommand\section{\@startsection {section}{1}{\z@}%
+           {3.5ex \@plus 1ex \@minus .2ex}%
+           {2.3ex \@plus.2ex}%
+           {\mbk@section@font\raggedright\Large\bfseries}}
+\renewcommand\subsection{\@startsection{subsection}{2}{\z@}%
+         {3.25ex\@plus 1ex \@minus .2ex}%
+         {1.5ex \@plus .2ex}%
+         {\mbk@section@font\raggedright\large\bfseries}}
+\renewcommand\subsubsection{\@startsection{subsubsection}{3}{\z@}%
+         {3.25ex\@plus 1ex \@minus .2ex}%
+         {1.5ex \@plus .2ex}%
+         {\mbk@section@font\raggedright\large\itshape}}
+\renewcommand\paragraph{\@startsection{paragraph}{5}{\parindent}%
+        {\z@}%
+        {-1em}%
+        {\normalsize\bfseries\mbk@addtrailingdot}}
+\renewcommand\subparagraph{\@startsection{subparagraph}{6}{\parindent}%
+       {3.25ex \@plus1ex \@minus .2ex}%
+       {-1em}%
+      {\normalfont\normalsize\bfseries\mbk@addtrailingdot}}
+\renewcommand*\l@paragraph{\@dottedtocline{5}{10em}{5em}}
+\renewcommand*\l@subparagraph{\@dottedtocline{6}{12em}{6em}}
+\def\mbk@addtrailingdot#1{%
+    #1%
+    \find@try\find@end{%
+        {.}{\@gobble}%
+        {!}{\@gobble}%
+        {?}{\@gobble}%
+        {.''}{\@gobble}%
+        {!''}{\@gobble}%
+        {?''}{\@gobble}%
+    }{#1}{.}%
+}
+\make@find@end{.}
+\make@find@end{!}
+\make@find@end{?}
+\make@find@end{.''}
+\make@find@end{!''}
+\make@find@end{?''}
+\renewcommand\tableofcontents{%
+    \chapter*{\contentsname}%
+    \InsertMark{chapter}{Contents}
+    \@starttoc{toc}%
+}
+\endinput
+%%
+%% End of file `txtbkfmt.sty'.

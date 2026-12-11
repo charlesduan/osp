@@ -21,6 +21,9 @@ default: book.pdf
 	for i in 1 2 3 4 ; do \
 	    oldsum="`shasum "$$base".aux`"; \
 	    $(TEXCMD) "$<" || exit 1; \
+	    if [ -f "$$base".idx ] ; then \
+		makeindex "$$base"; \
+	    fi; \
 	    newsum="`shasum "$$base".aux`"; \
 	    if [ "$$newsum" = "$$oldsum" ] ; then \
 		break; \

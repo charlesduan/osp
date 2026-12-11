@@ -1,0 +1,29 @@
+\makeatletter
+
+\def\indexname{Index of Key Terms}
+\renewenvironment{theindex}{
+    \chapter{\indexname}
+
+    This index covers key terms highlighted throughout the book.
+    It is not intended to be comprehensive, but may serve as a
+    useful study guide or test of your knowledge of property law
+    words and phrases.
+
+    \vskip\baselineskip
+
+    \begin{multicols}{3}
+    \footnotesize
+    \raggedright
+    \parindent\z@
+    \parskip\z@ \@plus .3\p@\relax
+    \columnseprule \z@
+    \columnsep 35\p@
+    \def\item{\par\hangindent 2em}
+
+}{%
+    \end{multicols}
+}
+\makeatother
+
+\printindex
+

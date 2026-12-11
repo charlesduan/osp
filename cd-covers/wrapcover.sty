@@ -1,0 +1,283 @@
+\ProvidesPackage{wrapcover}[2026-12-10 Full book wrap cover]
+\RequirePackage{keyval}
+\RequirePackage{geometry}
+\RequirePackage{graphicx}
+\RequirePackage{histrings}
+%
+% Set keys
+%
+\def\wrapcover#1{%
+    \setkeys{wrapcover}{#1}%
+    \wrapcover@calculate
+    \wrapcover@geometry
+}
+%
+% Convenience function for setting dimensions. #1 is the param name,
+% #3 is the value to be split. The values \wrapcover@[#1]@x and
+% \wrapcover@[#1]@y will be set.
+%
+\def\wrapcover@dims#1#2{%
+    \find@try\find@in{%
+        { x }{\wrapcover@set{#1}}%
+        {x}{\wrapcover@set{#1}}%
+        { by }{\wrapcover@set{#1}}%
+        { }{\wrapcover@set{#1}}%
+    }{#2}{%
+        \PackageError{wrapcover}{%
+            Cannot split \unexpanded{#2} into dimensions
+        }{}%
+    }%
+}
+\make@find@in{ x }
+\make@find@in{x}
+\make@find@in{ by }
+\make@find@in{ }
+\def\wrapcover@set#1#2#3{%
+    \global\@namedef{wrapcover@#1@x}{#2}%
+    \global\@namedef{wrapcover@#1@y}{#3}%
+}
+%
+% Convenience function for setting a single dimension.
+\def\wrapcover@dim#1#2{%
+    \find@try\find@in{%
+        { x }{\wrapcover@onedim{#1}}%
+        {x}{\wrapcover@onedim{#1}}%
+        { by }{\wrapcover@onedim{#1}}%
+        { }{\wrapcover@onedim{#1}}%
+    }{#2}{%
+        \@namedef{wrapcover@#1}{#2}%
+    }%
+}
+\def\wrapcover@onedim#1#2#3{%
+    \PackageWarning{wrapcover}{Only one dimension should be given for #1}%
+    \@namedef{wrapcover@#1}{#2}%
+}
+%
+% Parameters
+%
+% Full cover dimensions
+\define@key{wrapcover}{full}{\wrapcover@dims{full}{#1}}
+%
+% Front (single) cover dimensions
+\define@key{wrapcover}{front}{\wrapcover@dims{front}{#1}}
+%
+% Safety margin around outside cover edges
+\define@key{wrapcover}{margin}{\wrapcover@dim{margin}{#1}}
+%
+% Bleed wrap margin around outside cover edges
+\define@key{wrapcover}{wrap}{\wrapcover@dim{wrap}{#1}}
+%
+% Hinge width. (The height is irrelevant.)
+\define@key{wrapcover}{hinge}{\wrapcover@dim{hinge}{#1}}
+%
+% Spine width. This should be only the safe area, and only the width.
+\define@key{wrapcover}{spine}{\wrapcover@dim{spine}{#1}}
+%
+% Show box borders.
+\define@key{wrapcover}{borders}[]{%
+    \def\wrapcover@hrule{\hrule}%
+    \def\wrapcover@vrule{\vrule}%
+}
+\let\wrapcover@hrule\relax
+\let\wrapcover@vrule\relax
+%
+% Set the geometry of the cover. The margins are set to zero, to accommodate a
+% full-art background.
+%
+\def\wrapcover@geometry{%
+    \geometry{%
+        paperwidth=\wrapcover@full@x,
+        paperheight=\wrapcover@full@y,
+        margin=\z@,
+    }%
+}
+%
+% Calculates some values based on the parameters.
+%
+\def\wrapcover@calculate{%
+    %
+    % The usable part of the front cover in the y direction.
+    \edef\wrapcover@front@usable@x{%
+        \the\dimexpr \wrapcover@front@x-\wrapcover@margin-\wrapcover@hinge
+    }
+    %
+    % The usable part of the front cover in the y direction.
+    \edef\wrapcover@front@usable@y{%
+        \the\dimexpr \wrapcover@front@y-\wrapcover@margin*2%
+    }
+    %
+    % The total margin plus wrap area.
+    \edef\wrapcover@totmargin@x{%
+        \the\dimexpr \wrapcover@margin+\wrapcover@wrap
+    }%
+    \let\wrapcover@totmargin@y\wrapcover@totmargin@x
+}
+%
+% Changes the calculated dimensions for a cover that is being centered. This
+% is needed when the hinge width and the outside margin width are not the same.
+% It should be called within a group.
+%
+\def\wrapcover@centering{%
+    \ifdim\wrapcover@hinge>\wrapcover@margin\relax
+        \edef\wrapcover@front@usable@x{%
+            \the\dimexpr \wrapcover@front@x-\wrapcover@hinge*2%
+        }%
+        \edef\wrapcover@totmargin@x{%
+            \the\dimexpr \wrapcover@hinge+\wrapcover@wrap
+        }%
+    \else
+        \edef\wrapcover@front@usable@x{%
+            \the\dimexpr \wrapcover@front@x-\wrapcover@margin*2%
+        }%
+    \fi
+}
+%
+% Inserts a zero-dimension box on the page.
+\def\zerodimensionbox#1{%
+    \begingroup
+        \topskip=\z@
+        \baselineskip=\z@
+        \lineskip=\z@
+        \prevdepth=-\@m\p@
+        \vbox to \z@{\normalsize #1\vss}%
+    \endgroup
+}
+%
+% Inserts a box that spans the cover's full usable height and is positioned
+% across the full page. #1 and #2 are the left and right glue for the box, and
+% #3 is the box content.
+\def\wrapcoverfullbox#1#2#3{%
+    \zerodimensionbox{%
+        \vbox to \wrapcover@full@y{%
+            \vfill
+            \hb@xt@\wrapcover@full@x{%
+                #1\wrapcover@vrule
+                \vbox to \wrapcover@front@usable@y{%
+                    \wrapcover@hrule
+                    #3%
+                    \wrapcover@hrule
+                }%
+                \wrapcover@vrule#2%
+            }%
+            \vfill
+        }%
+    }%
+}
+%
+% Inserts a box for the location of the front cover. The box is a \vbox of the
+% safe height of the front cover, with \hsize set for the safe width.
+%
+% By default, this box is designed for centering: The larger of the hinge or
+% margin is used for both the hinge and the margin. This ensures that the book
+% appears centered across the full cover, including the hinge. With a star, the
+% true values are used.
+%
+\NewDocumentCommand\frontcover{sm}{%
+    \begingroup
+        \IfBooleanTF{#1}{}{\wrapcover@centering}%
+        \wrapcoverfullbox{\hfill}{\hskip\wrapcover@totmargin@x}{%
+            \hsize=\wrapcover@front@usable@x\relax
+            #2%
+        }%
+    \endgroup
+}
+%
+% Similar to above but with the back cover.
+\NewDocumentCommand\backcover{sm}{%
+    \begingroup
+        \IfBooleanTF{#1}{}{\wrapcover@centering}%
+        \wrapcoverfullbox{\hskip\wrapcover@totmargin@x}{\hfill}{%
+            \hsize=\wrapcover@front@usable@x\relax
+            #2%
+        }%
+    \endgroup
+}
+%
+% A box for the spine.
+\NewDocumentCommand\spine{m}{%
+    \wrapcoverfullbox{\hfill}{\hfill}{%
+        \hsize=\wrapcover@spine
+        #1%
+    }%
+}
+%
+% A rotated box for the spine.
+\NewDocumentCommand\rotatedspine{m}{%
+    \wrapcoverfullbox{\hfill}{\hfill}{%
+        \vss
+        \hbox{%
+            \rotatebox[origin=rB]{-90}{%
+                \vbox to \wrapcover@spine{%
+                    \vfill
+                    \hb@xt@\wrapcover@front@usable@y{%
+                        #1%
+                    }\vfill
+                }%
+            }%
+        }%
+        \vss
+    }%
+}
+\def\frontpagecenteredgraphic#1#2#3{%
+    \begingroup
+        \wrapcover@centering
+        \positionedgraphic{#1}{#2}{(%
+            \wrapcover@full@x-\wrapcover@totmargin@x
+            -\wrapcover@front@usable@x/2%
+        )}{(\wrapcover@full@y/2)}{\wrapcover@full@x}{\wrapcover@full@y}{#3}%
+    \endgroup
+}
+%
+% Let an anchor position on a picture be expressed as (x, y), where x and y are
+% percent values between 0 and 100, with (0, 0) being the upper left corner of
+% the picture. Let a position within a box be (X, Y) where X and Y are
+% dimensions, and let the box dimensions be (W, H). The goal of the following
+% macros are to position the picture such that the two points coincide and the
+% picture fills the box fully.
+%
+% Compute the scaling factor for the picture, which should be the maximum
+% scaling factor required in any direction to reach the full size of the frame.
+%
+% The arguments are x, y, X, Y, W, H, and the graphic.
+\def\positionedgraphic#1#2#3#4#5#6#7{%
+    \begingroup
+        \wrapcover@aspect@ratio{#7}%
+        % 
+        \def\wrapcover@maxsv{1sp}%
+        % Compare x to X
+        \wrapcover@pos@one{#1}{#3}%
+        % Compare (1-x) to (W-X)
+        \wrapcover@pos@one{100-#1}{#5-#3}%
+        % Compare y to Y
+        \wrapcover@pos@one{#2*\wrapcover@ar/100}{#4}%
+        % Compare (1-y) to (H-Y)
+        \wrapcover@pos@one{(100-#2)*\wrapcover@ar/100}{#6-#4}%
+        \zerodimensionbox{%
+            \vskip\dimexpr #4-\wrapcover@maxsv*#2/100*\wrapcover@ar/100\relax
+            \hb@xt@\z@{%
+                \hskip\dimexpr #3-\wrapcover@maxsv*#1/100\relax
+                \includegraphics[width=\wrapcover@maxsv]{#7}%
+                \hss
+            }%
+        }%
+    \endgroup
+}
+%
+% Determines one aspect ratio and updates it if it is the biggest.
+\def\wrapcover@pos@one#1#2{%
+    \ifnum\numexpr#1\relax=\z@\else
+        \edef\wrapcover@sv{\dimexpr (#2)*100/(#1)\relax}%
+        \ifdim\wrapcover@sv>\wrapcover@maxsv
+            \let\wrapcover@maxsv\wrapcover@sv
+        \fi
+    \fi
+}
+%
+% Computes the aspect ratio of a graphic, placing the value (multiplied by 100)
+% in \wrapcover@ar.
+%
+\def\wrapcover@aspect@ratio#1{%
+    \setbox\@tempboxa=\hbox{\includegraphics[width=100pt]{#1}}%
+    \edef\wrapcover@ar{\numexpr \ht\@tempboxa*100/\wd\@tempboxa\relax}%
+}
+\endinput
